@@ -472,6 +472,10 @@
   .shop-item.on .pr { color: var(--accent); }
   /* ===== スタイル：ドット ===== */
   .pxi { display: none; }
+  body[data-skin="jelly"] nav.tabs button .ic { display: none; }
+  body[data-skin="jelly"] nav.tabs button .pxi { display: block; width: 30px; height: 30px; margin-bottom: 1px; transition: .2s; }
+  body[data-skin="jelly"] nav.tabs button:not(.on) .pxi { filter: saturate(.6) opacity(.8); }
+  body[data-skin="jelly"] nav.tabs button.on .pxi { transform: scale(1.12) translateY(-1px); }
   body[data-skin="pixel"] { font-family: "DotGothic16", "Zen Maru Gothic", system-ui, sans-serif; }
   body[data-skin="pixel"] *, body[data-skin="pixel"] .jar-amount { font-family: inherit; font-weight: 400 !important; }
   body[data-skin="pixel"] .jar-amount { letter-spacing: 0; }
@@ -850,11 +854,11 @@
 </main>
 
 <nav class="tabs" aria-label="画面切り替え">
-  <button data-tab="jar" class="on"><svg class="ic"><use href="#i-home"/></svg><img class="pxi" src="px/nav-home.webp" alt="">ホーム</button>
-  <button data-tab="home"><svg class="ic"><use href="#i-book"/></svg><img class="pxi" src="px/nav-book.webp" alt="">家計簿</button>
-  <button data-tab="record"><svg class="ic"><use href="#i-plus"/></svg><img class="pxi" src="px/nav-plus.webp" alt="">記録</button>
-  <button data-tab="savings"><svg class="ic"><use href="#i-wallet"/></svg><img class="pxi" src="px/nav-wallet.webp" alt="">お金</button>
-  <button data-tab="settings"><svg class="ic"><use href="#i-sliders"/></svg><img class="pxi" src="px/nav-gear.webp" alt="">設定</button>
+  <button data-tab="jar" class="on"><svg class="ic"><use href="#i-home"/></svg><img class="pxi" src="px/nav-home.webp" data-n="nav-home" alt="">ホーム</button>
+  <button data-tab="home"><svg class="ic"><use href="#i-book"/></svg><img class="pxi" src="px/nav-book.webp" data-n="nav-book" alt="">家計簿</button>
+  <button data-tab="record"><svg class="ic"><use href="#i-plus"/></svg><img class="pxi" src="px/nav-plus.webp" data-n="nav-plus" alt="">記録</button>
+  <button data-tab="savings"><svg class="ic"><use href="#i-wallet"/></svg><img class="pxi" src="px/nav-wallet.webp" data-n="nav-wallet" alt="">お金</button>
+  <button data-tab="settings"><svg class="ic"><use href="#i-sliders"/></svg><img class="pxi" src="px/nav-gear.webp" data-n="nav-gear" alt="">設定</button>
 </nav>
 
 <dialog id="dlg">
@@ -872,7 +876,7 @@
 <script>
 (() => {
   const KEY = 'kakeibo-v1';
-  const APP_VERSION = '32';
+  const APP_VERSION = '33';
   const PALETTE = ['#ff8fab','#7fd1b9','#ffc46b','#b9a3f0','#5aa9e6','#ff9e7a','#9bd770','#f4a6d7','#6cc5d9','#d8b48a','#a3a8f0','#c7c7c7'];
   const CAT_ICONS = {
     '食費':'utensils','日用品':'bag','住居':'home','水道光熱':'bolt','通信':'phone','交通':'train','医療':'cross','趣味・娯楽':'music',
@@ -965,12 +969,23 @@
     // 自分で追加しそうなカテゴリ
     'ペット': 'cat-paw', '教育': 'cat-grad', '勉強': 'cat-grad', '薬': 'cat-pill', '水道': 'cat-water', '電気': 'cat-bolt', 'ゲーム': 'cat-game', '移動': 'move'
   };
-  const icon = c => isPx() && PX_CAT[c] ? `<img class="pxcat" src="px/${PX_CAT[c]}.webp" alt="">` : CAT_ICONS[c] ? svgIc(CAT_ICONS[c]) : `<span class="initial">${esc([...c][0] || '?')}</span>`;
+  // ぷるぷるスタイルの素材
+  const JL_CAT = {
+    '食費': 'cat-food', '日用品': 'cat-bag', '住居': 'cat-home', '水道光熱': 'cat-bolt', '通信': 'cat-phone', '交通': 'cat-train',
+    '医療': 'cat-hospital', '趣味・娯楽': 'cat-game', '交際費': 'cat-cafe', '衣服': 'cat-shirt', '美容': 'cat-cosme', 'サブスク': 'cat-cardstar',
+    'その他': 'cat-pie', '給与': 'cat-bills', '副業': 'cat-cardstar', '賞与': 'cat-moneybag', '臨時収入': 'cat-gift',
+    'ペット': 'cat-paw', '教育': 'cat-grad', '勉強': 'cat-grad', '水道': 'cat-water', '電気': 'cat-bolt2', 'ゲーム': 'cat-game',
+    'プレゼント': 'cat-gift', 'お小遣い': 'cat-pouch', '貯金': 'cat-pouch', 'お祝い': 'cat-gift'
+  };
+  const JL_ACC = { '銀行': 'coin', '財布': 'nav-wallet', '電子マネー': 'cat-phone' };
+  const JL_ASSET = { '定期預金': 'cat-moneybag2', '普通預金': 'coin', '積立': 'cat-pouch', '投資': 'cat-pie', '現金': 'cat-bills', 'へそくり': 'cat-moneybag', 'その他': 'cat-cardstar' };
+  const skinImg = (pxMap, jlMap, k) => isPx() ? (pxMap[k] && `px/${pxMap[k]}.webp`) : (jlMap[k] && `jl/${jlMap[k]}.webp`);
+  const icon = c => skinImg(PX_CAT, JL_CAT, c) ? `<img class="pxcat" src="${skinImg(PX_CAT, JL_CAT, c)}" alt="">` : CAT_ICONS[c] ? svgIc(CAT_ICONS[c]) : `<span class="initial">${esc([...c][0] || '?')}</span>`;
   // 口座・動かさないお金の種類のアイコン
   const PX_ACC = { '銀行': 'cat-yen', '財布': 'nav-wallet', '電子マネー': 'cat-phone' };
   const PX_ASSET = { '定期預金': 'cat-chest', '普通預金': 'cat-yen', '積立': 'cat-pigdrop', '投資': 'cat-chart', '現金': 'cat-bills', 'へそくり': 'cat-bag2', 'その他': 'cat-coins' };
-  const kindIc = (map, svgMap, kind, fallback) => isPx() && map[kind] ? `<img class="pxcat" src="px/${map[kind]}.webp" alt="">` : svgIc(svgMap[kind] || fallback);
-  const cardIc = () => isPx() ? '<img class="pxcat" src="px/cat-card.webp" alt="">' : svgIc('card');
+  const kindIc = (map, svgMap, kind, fallback) => { const jm = map === PX_ACC ? JL_ACC : JL_ASSET, src = skinImg(map, jm, kind); return src ? `<img class="pxcat" src="${src}" alt="">` : svgIc(svgMap[kind] || fallback); };
+  const cardIc = () => `<img class="pxcat" src="${isPx() ? 'px' : 'jl'}/cat-card.webp" alt="">`;
   const catColor = name => {
     const i = state.categories.expense.indexOf(name);
     if (i >= 0) return PALETTE[i % PALETTE.length];
@@ -1013,7 +1028,7 @@
     sparkles: ['sp-gold', 'sp-blue', 'sp-purple', 'sp-big'], stars: ['sp-gold2', 'sp-gold', 'note-a', 'note-b'],
     hearts: ['heart'], coins: ['coin-yen', 'coin-b', 'coin-a']
   };
-  const fxList = kind => isPx() ? PXFX[kind].map(n => `px/${n}.webp`) : FX[kind].map(fxSrc);
+  const fxList = kind => isPx() ? PXFX[kind].map(n => `px/${n}.webp`) : kind === 'coins' ? ['jl/coin.webp', ...FX.coins.map(fxSrc)] : FX[kind].map(fxSrc);
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
   // ぶたさんをタップ → ハートがふわっと出る
   ['#heroPig', '#jarPig'].forEach(sel => $(sel).addEventListener('click', e => {
@@ -1097,8 +1112,9 @@
     const eq = shop().equip;
     eq.skin = eq.skin || 'pixel';
     document.body.dataset.skin = eq.skin;
-    document.querySelectorAll('.coins img').forEach(i => i.src = isPx() ? 'px/coin-yen.webp' : 'fx/coin-gold.webp');
-    $('#streak img').src = isPx() ? 'px/flame.webp' : 'fx/flame.webp';
+    document.querySelectorAll('.coins img').forEach(i => i.src = isPx() ? 'px/coin-yen.webp' : 'jl/coin.webp');
+    $('#streak img').src = isPx() ? 'px/flame.webp' : 'jl/flame.webp';
+    document.querySelectorAll('nav .pxi').forEach(i => i.src = `${isPx() ? 'px' : 'jl'}/${i.dataset.n}.webp`);
     if (eq.theme === 'pink') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = eq.theme;
     document.body.style.setProperty('--pigf', PIG_FILTER[eq.pig] || PIG_FILTER.pink);
     const acc = $('#jarAcc');
@@ -1130,7 +1146,7 @@
         else if (cat === 'acc') pv = `<img src="${pigSrc('full')}" alt="" style="filter:var(--pigf)">${it.v !== 'none' ? `<img class="mini" src="${fxSrc(ACC_IMG[it.v])}" alt="">` : ''}`;
         else if (cat === 'skin') pv = `<img src="${it.v === 'pixel' ? 'px/pig-normal.webp' : 'pig.webp'}" alt="">`;
         else pv = it.v === 'none' ? '<span class="small">—</span>' : `<img src="${fxList(BG_SET[it.v])[0]}" alt="" style="width:40px;height:40px">`;
-        const pr = on ? '使用中' : have ? '使う' : `<img src="${isPx() ? 'px/coin-yen.webp' : 'fx/coin-gold.webp'}" alt="">${it.price}`;
+        const pr = on ? '使用中' : have ? '使う' : `<img src="${isPx() ? 'px/coin-yen.webp' : 'jl/coin.webp'}" alt="">${it.price}`;
         return `<button class="shop-item${on ? ' on' : ''}${!have && sh.coins < it.price ? ' locked' : ''}" data-item="${it.id}">
           <span class="pv">${pv}</span><span class="nm">${it.name}</span><span class="pr">${pr}</span></button>`;
       }).join('');
