@@ -16,7 +16,7 @@
 <title>貯金箱</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #f6efff;
@@ -469,6 +469,39 @@
   .shop-item .pr { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
   .shop-item .pr img { width: 14px; height: 14px; }
   .shop-item.on .pr { color: var(--accent); }
+  /* ===== スタイル：ドット ===== */
+  .pxi { display: none; }
+  body[data-skin="pixel"] { font-family: "DotGothic16", "Zen Maru Gothic", system-ui, sans-serif; }
+  body[data-skin="pixel"] *, body[data-skin="pixel"] .jar-amount { font-family: inherit; font-weight: 400 !important; }
+  body[data-skin="pixel"] .jar-amount { letter-spacing: 0; }
+  body[data-skin="pixel"] nav.tabs button .ic { display: none; }
+  body[data-skin="pixel"] nav.tabs button .pxi { display: block; width: 30px; height: 30px; margin-bottom: 1px; transition: .2s; }
+  body[data-skin="pixel"] nav.tabs button:not(.on) .pxi { filter: saturate(.55) opacity(.8); }
+  body[data-skin="pixel"] nav.tabs button.on .pxi { transform: scale(1.12) translateY(-1px); }
+  body[data-skin="pixel"] .card { border: 3px solid rgba(190, 150, 235, .7); border-radius: 18px; box-shadow: 0 5px 0 rgba(150, 100, 210, .2); }
+  body[data-skin="pixel"] .hero { border: 3px solid rgba(255, 255, 255, .85); }
+  body[data-skin="pixel"] nav.tabs { border: 3px solid rgba(190, 150, 235, .75); box-shadow: 0 5px 0 rgba(150, 100, 210, .18); }
+  body[data-skin="pixel"] button { border-width: 2.5px; }
+  body[data-skin="pixel"] button.primary { background: #a76be0; border: 3px solid #7d43c4; box-shadow: 0 4px 0 #5e2ea0; text-shadow: none; outline: 2px dashed rgba(255, 255, 255, .45); outline-offset: -6px; }
+  body[data-skin="pixel"] button.primary::after, body[data-skin="pixel"] .big-btn::after { display: none; }
+  body[data-skin="pixel"] button.primary:active { transform: translateY(3px); box-shadow: 0 1px 0 #5e2ea0; }
+  body[data-skin="pixel"] .big-btn { background: var(--btn2, #b8329e); border: 3px solid rgba(80, 10, 70, .55); border-radius: 22px; box-shadow: 0 6px 0 rgba(80, 10, 70, .45); outline: 3px dashed rgba(255, 255, 255, .45); outline-offset: -9px; text-shadow: none; letter-spacing: .12em; }
+  body[data-skin="pixel"] .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(80, 10, 70, .45); }
+  body[data-skin="pixel"] input, body[data-skin="pixel"] select, body[data-skin="pixel"] textarea { border: 3px solid rgba(200, 170, 240, .8); border-radius: 12px; box-shadow: none; }
+  body[data-skin="pixel"] .seg { border: 3px solid rgba(200, 170, 240, .8); }
+  body[data-skin="pixel"] .rainbow { border: 3px solid rgba(200, 170, 240, .9); border-radius: 14px; padding: 5px; }
+  body[data-skin="pixel"] .rainbow .fill { border-radius: 6px; box-shadow: none;
+    background: linear-gradient(90deg, #ff8fd0 0 17%, #ffb36b 17% 34%, #ffe36b 34% 51%, #8fe39a 51% 68%, #7fc8ff 68% 84%, #b48cff 84%); }
+  body[data-skin="pixel"] .rainbow .fill::before { left: 6px; right: 6px; top: 3px; height: 4px; border-radius: 0; background: rgba(255, 255, 255, .7); }
+  body[data-skin="pixel"] .bar { border: 2.5px solid rgba(200, 170, 240, .9); border-radius: 8px; box-shadow: none; }
+  body[data-skin="pixel"] .bar > div { border-radius: 4px; box-shadow: none; }
+  body[data-skin="pixel"] .bar > div::after { left: 4px; right: 4px; top: 2px; height: 3px; border-radius: 0; }
+  body[data-skin="pixel"] .bar.pink > div { background: repeating-linear-gradient(90deg, var(--g1) 0 8px, color-mix(in srgb, var(--g1) 70%, var(--g2)) 8px 16px); }
+  body[data-skin="pixel"] .toast { border: 3px solid #fff; border-radius: 14px; }
+  body[data-skin="pixel"] dialog { border: 3px solid rgba(200, 170, 240, .9); }
+  body[data-skin="pixel"] .coins, body[data-skin="pixel"] .streak { border: 2.5px solid rgba(200, 170, 240, .9); }
+  .pxcat { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .bubble:has(.pxcat), .catpick button .e:has(.pxcat) { background: none !important; box-shadow: none; }
   .install { display: none; }
   .install.show { display: flex; }
   @media (max-width: 400px) {
@@ -709,6 +742,7 @@
       <h2>ショップ</h2>
       <span class="coins"><img src="fx/coin-gold.webp" alt=""><span class="coinN"></span></span>
     </div>
+    <div class="card"><h2>スタイル</h2><div class="shop-grid" data-cat="skin"></div></div>
     <div class="card"><h2>ぶたさんの色</h2><div class="shop-grid" data-cat="pig"></div></div>
     <div class="card"><h2>テーマ</h2><div class="shop-grid" data-cat="theme"></div></div>
     <div class="card"><h2>かざり</h2><div class="shop-grid" data-cat="acc"></div></div>
@@ -809,11 +843,11 @@
 </main>
 
 <nav class="tabs" aria-label="画面切り替え">
-  <button data-tab="jar" class="on"><svg class="ic"><use href="#i-home"/></svg>ホーム</button>
-  <button data-tab="home"><svg class="ic"><use href="#i-book"/></svg>家計簿</button>
-  <button data-tab="record"><svg class="ic"><use href="#i-plus"/></svg>記録</button>
-  <button data-tab="savings"><svg class="ic"><use href="#i-wallet"/></svg>お金</button>
-  <button data-tab="settings"><svg class="ic"><use href="#i-sliders"/></svg>設定</button>
+  <button data-tab="jar" class="on"><svg class="ic"><use href="#i-home"/></svg><img class="pxi" src="px/nav-home.webp" alt="">ホーム</button>
+  <button data-tab="home"><svg class="ic"><use href="#i-book"/></svg><img class="pxi" src="px/nav-book.webp" alt="">家計簿</button>
+  <button data-tab="record"><svg class="ic"><use href="#i-plus"/></svg><img class="pxi" src="px/nav-plus.webp" alt="">記録</button>
+  <button data-tab="savings"><svg class="ic"><use href="#i-wallet"/></svg><img class="pxi" src="px/nav-wallet.webp" alt="">お金</button>
+  <button data-tab="settings"><svg class="ic"><use href="#i-sliders"/></svg><img class="pxi" src="px/nav-gear.webp" alt="">設定</button>
 </nav>
 
 <dialog id="dlg">
@@ -831,7 +865,7 @@
 <script>
 (() => {
   const KEY = 'kakeibo-v1';
-  const APP_VERSION = '24';
+  const APP_VERSION = '25';
   const PALETTE = ['#ff8fab','#7fd1b9','#ffc46b','#b9a3f0','#5aa9e6','#ff9e7a','#9bd770','#f4a6d7','#6cc5d9','#d8b48a','#a3a8f0','#c7c7c7'];
   const CAT_ICONS = {
     '食費':'utensils','日用品':'bag','住居':'home','水道光熱':'bolt','通信':'phone','交通':'train','医療':'cross','趣味・娯楽':'music',
@@ -916,7 +950,9 @@
   let txType = 'expense', txCat = null;
   let editingId = null;
 
-  const icon = c => CAT_ICONS[c] ? svgIc(CAT_ICONS[c]) : `<span class="initial">${esc([...c][0] || '?')}</span>`;
+  const PX_CAT = { '食費': 'cat-food', '住居': 'cat-home', '交際費': 'cat-cafe' };
+  const icon = c => isPx() && PX_CAT[c] ? `<img class="pxcat" src="px/${PX_CAT[c]}.webp" alt="">` : CAT_ICONS[c] ? svgIc(CAT_ICONS[c]) : `<span class="initial">${esc([...c][0] || '?')}</span>`;
+  const cardIc = () => isPx() ? '<img class="pxcat" src="px/cat-card.webp" alt="">' : svgIc('card');
   const catColor = name => {
     const i = state.categories.expense.indexOf(name);
     if (i >= 0) return PALETTE[i % PALETTE.length];
@@ -934,9 +970,12 @@
     el.classList.remove('jiggle'); void el.offsetWidth; el.classList.add('jiggle');
     setTimeout(() => el.classList.remove('jiggle'), 650);
   }
-  const PIG = { happy: 'pig.webp', sad: 'pig-sad.webp' };
+  const isPx = () => (state.shop?.equip?.skin || 'pixel') === 'pixel';
+  // ぶたさんの画像（スタイル別）：happy / sad / full
+  const pigSrc = k => isPx() ? { happy: 'px/pig-smile.webp', sad: 'px/pig-line.webp', full: 'px/pig-normal.webp' }[k]
+    : { happy: 'pig.webp', sad: 'pig-sad.webp', full: 'pig.webp' }[k];
   function setPig(el, mood) {
-    const src = PIG[mood];
+    const src = pigSrc(mood);
     if (el.getAttribute('src') === src) return;
     el.setAttribute('src', src);
     el.dataset.mood = mood;
@@ -951,6 +990,12 @@
     coins: ['coin-gold', 'coin-star', 'coin-silver']
   };
   const fxSrc = n => `fx/${n}.webp`;
+  // 素材の一覧（スタイル別・ファイルのパスで返す）
+  const PXFX = {
+    sparkles: ['sp-gold', 'sp-blue', 'sp-purple', 'sp-big'], stars: ['sp-gold2', 'sp-gold', 'note-a', 'note-b'],
+    hearts: ['heart'], coins: ['coin-a', 'coin-b']
+  };
+  const fxList = kind => isPx() ? PXFX[kind].map(n => `px/${n}.webp`) : FX[kind].map(fxSrc);
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
   // ぶたさんをタップ → ハートがふわっと出る
   ['#heroPig', '#jarPig'].forEach(sel => $(sel).addEventListener('click', e => {
@@ -960,7 +1005,7 @@
     const r = host.getBoundingClientRect();
     const h = document.createElement('img');
     h.className = 'pop'; h.alt = '';
-    h.src = fxSrc(pig.dataset.mood === 'sad' ? 'heart-blue' : pick(['heart-pink', 'heart-purple']));
+    h.src = isPx() ? 'px/heart.webp' : fxSrc(pig.dataset.mood === 'sad' ? 'heart-blue' : pick(['heart-pink', 'heart-purple']));
     h.style.left = (e.clientX - r.left) + 'px'; h.style.top = (e.clientY - r.top) + 'px';
     host.appendChild(h);
     const dx = (Math.random() - .5) * 40;
@@ -1009,6 +1054,7 @@
   const ACC_IMG = { star: 'star-yellow', heart: 'heart-pink', sparkle: 'sp-rainbow', coin: 'coin-star' };
   const BG_SET = { sparkle: 'sparkles', star: 'stars', heart: 'hearts', coin: 'coins' };
   const SHOP = [
+    { cat: 'skin', v: 'pixel', name: 'ドット', price: 0 }, { cat: 'skin', v: 'jelly', name: 'ぷるぷる', price: 0 },
     { cat: 'pig', v: 'pink', name: 'ピンク', price: 0 }, { cat: 'pig', v: 'lav', name: 'ラベンダー', price: 120 },
     { cat: 'pig', v: 'mint', name: 'ミント', price: 150 }, { cat: 'pig', v: 'soda', name: 'ソーダ', price: 150 },
     { cat: 'pig', v: 'peach', name: 'ピーチ', price: 150 }, { cat: 'pig', v: 'lemon', name: 'レモン', price: 180 },
@@ -1023,7 +1069,7 @@
     { cat: 'bg', v: 'heart', name: 'ハート', price: 60 }, { cat: 'bg', v: 'coin', name: 'コイン', price: 80 },
     { cat: 'bg', v: 'none', name: 'なし', price: 0 }
   ].map(x => ({ ...x, id: x.cat + '-' + x.v }));
-  const shop = () => (state.shop = state.shop || { coins: 100, owned: [], equip: { pig: 'pink', theme: 'pink', acc: 'none', bg: 'sparkle' } });
+  const shop = () => (state.shop = state.shop || { coins: 100, owned: [], equip: { skin: 'pixel', pig: 'pink', theme: 'pink', acc: 'none', bg: 'sparkle' } });
   const owns = it => it.price === 0 || shop().owned.includes(it.id);
   function addCoins(n) {
     shop().coins += n;
@@ -1031,6 +1077,10 @@
   }
   function applyLook() {
     const eq = shop().equip;
+    eq.skin = eq.skin || 'pixel';
+    document.body.dataset.skin = eq.skin;
+    document.querySelectorAll('.coins img').forEach(i => i.src = isPx() ? 'px/coin-b.webp' : 'fx/coin-gold.webp');
+    $('#streak img').src = isPx() ? 'px/flame.webp' : 'fx/flame.webp';
     if (eq.theme === 'pink') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = eq.theme;
     document.body.style.setProperty('--pigf', PIG_FILTER[eq.pig] || PIG_FILTER.pink);
     const acc = $('#jarAcc');
@@ -1038,10 +1088,10 @@
     if (eq.acc !== 'none') acc.src = fxSrc(ACC_IMG[eq.acc]);
     // 背景
     const box = $('#sparkles'); box.innerHTML = '';
-    const set = FX[BG_SET[eq.bg]];
+    const set = BG_SET[eq.bg] ? fxList(BG_SET[eq.bg]) : null;
     if (set) for (let i = 0; i < 12; i++) {
       const el = document.createElement('img');
-      el.src = fxSrc(set[i % set.length]); el.alt = '';
+      el.src = set[i % set.length]; el.alt = '';
       el.style.left = Math.random() * 100 + '%'; el.style.top = Math.random() * 100 + '%';
       el.style.width = 10 + Math.random() * 14 + 'px';
       el.style.animationDelay = (Math.random() * 5).toFixed(2) + 's';
@@ -1055,13 +1105,14 @@
     document.querySelectorAll('.shop-grid').forEach(grid => {
       const cat = grid.dataset.cat;
       grid.innerHTML = SHOP.filter(x => x.cat === cat).map(it => {
-        const on = sh.equip[cat] === it.v, have = owns(it);
+        const on = (sh.equip[cat] || (cat === 'skin' ? 'pixel' : '')) === it.v, have = owns(it);
         let pv = '';
-        if (cat === 'pig') pv = `<img src="pig.webp" alt="" style="filter:${PIG_FILTER[it.v]}">`;
+        if (cat === 'pig') pv = `<img src="${pigSrc('full')}" alt="" style="filter:${PIG_FILTER[it.v]}">`;
         else if (cat === 'theme') pv = `<span class="sw" style="background:linear-gradient(135deg, ${THEME_SW[it.v][0]}, ${THEME_SW[it.v][1]})"></span>`;
-        else if (cat === 'acc') pv = `<img src="pig.webp" alt="" style="filter:var(--pigf)">${it.v !== 'none' ? `<img class="mini" src="${fxSrc(ACC_IMG[it.v])}" alt="">` : ''}`;
-        else pv = it.v === 'none' ? '<span class="small">—</span>' : `<img src="${fxSrc(FX[BG_SET[it.v]][0])}" alt="" style="width:40px;height:40px">`;
-        const pr = on ? '使用中' : have ? '使う' : `<img src="fx/coin-gold.webp" alt="">${it.price}`;
+        else if (cat === 'acc') pv = `<img src="${pigSrc('full')}" alt="" style="filter:var(--pigf)">${it.v !== 'none' ? `<img class="mini" src="${fxSrc(ACC_IMG[it.v])}" alt="">` : ''}`;
+        else if (cat === 'skin') pv = `<img src="${it.v === 'pixel' ? 'px/pig-normal.webp' : 'pig.webp'}" alt="">`;
+        else pv = it.v === 'none' ? '<span class="small">—</span>' : `<img src="${fxList(BG_SET[it.v])[0]}" alt="" style="width:40px;height:40px">`;
+        const pr = on ? '使用中' : have ? '使う' : `<img src="${isPx() ? 'px/coin-b.webp' : 'fx/coin-gold.webp'}" alt="">${it.price}`;
         return `<button class="shop-item${on ? ' on' : ''}${!have && sh.coins < it.price ? ' locked' : ''}" data-item="${it.id}">
           <span class="pv">${pv}</span><span class="nm">${it.name}</span><span class="pr">${pr}</span></button>`;
       }).join('');
@@ -1078,7 +1129,7 @@
       toast('買いました');
     }
     sh.equip[it.cat] = it.v;
-    save(); applyLook(); renderShop(); renderPiggy();
+    save(); applyLook(); render();
   });
   $('#coinBtn').addEventListener('click', () => showTab('shop'));
   $('#shopBack').addEventListener('click', () => showTab('jar'));
@@ -1338,7 +1389,7 @@
       $('#cardBudgetList').innerHTML = state.cards.map(c => {
         const used = list.filter(t => t.type === 'expense' && t.pay === 'card:' + c.id).reduce((a, t) => a + t.amount, 0);
         const b = c.budget || 0, over = b && used > b, n = nextDue(c.day);
-        return `<li><span class="bubble" style="background:var(--accent-soft);color:var(--accent)">${svgIc('card')}</span>
+        return `<li><span class="bubble" style="background:var(--accent-soft);color:var(--accent)">${cardIc()}</span>
           <div class="grow"><div class="row"><span class="ellipsis">${esc(c.name)}</span><span class="small"${over ? ' style="color:var(--expense)"' : ''}>${yen(used)}${b ? ' / ' + yen(b) : ''}</span></div>
           ${b ? `<div class="bar thin pink${over ? ' over' : ''}" style="margin-top:4px"><div style="width:${Math.min(100, used / b * 100)}%"></div></div>` : ''}
           <div class="small" style="margin-top:2px">${b ? (over ? `${yen(used - b)} オーバー` : `のこり ${yen(b - used)}`) + '・' : ''}${n.m + 1}/${n.d} 引き落とし ${yen(Math.max(0, c.due || 0))}</div></div></li>`;
@@ -1349,7 +1400,7 @@
     const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
     const donut = $('#donut');
     if (!entries.length) {
-      donut.innerHTML = '<div class="empty"><img src="pig.webp" alt="">支出なし</div>';
+      donut.innerHTML = `<div class="empty"><img src="${pigSrc('full')}" alt="">支出なし</div>`;
     } else {
       const total = s.expense, R = 66, r = 42, C = 2 * Math.PI, cx = 75;
       let a0 = -Math.PI / 2, paths = '';
@@ -1366,7 +1417,7 @@
       });
       donut.innerHTML = `<div class="donut-wrap">
         <svg width="150" height="150" viewBox="0 0 150 150" role="img" aria-label="カテゴリ別支出">${paths}
-          <image href="${msg.sad ? PIG.sad : PIG.happy}" x="${cx - 22}" y="${cx - 34}" width="44" height="44"/>
+          <image href="${pigSrc(msg.sad ? 'sad' : 'happy')}" x="${cx - 22}" y="${cx - 34}" width="44" height="44"/>
           <text x="${cx}" y="${cx + 24}" text-anchor="middle" font-size="13" font-weight="900" fill="var(--text)">${yenShort(total)}円</text>
         </svg>
         <ul class="list legend">${entries.map(([cat, v]) => `
@@ -1642,7 +1693,7 @@
     ul.innerHTML = state.cards.map(c => {
       const n = nextDue(c.day), acc = state.accounts.find(a => a.id === c.accountId);
       return `<li>
-        <span class="bubble" style="background:var(--accent-soft);color:var(--accent)">${svgIc('card')}</span>
+        <span class="bubble" style="background:var(--accent-soft);color:var(--accent)">${cardIc()}</span>
         <div class="grow"><div class="ellipsis">${esc(c.name)}</div>
           <div class="small ellipsis">${n.m + 1}/${n.d}${acc ? '・' + esc(acc.name) : ''}</div></div>
         <span class="amount expense">${yen(Math.max(0, c.due || 0))}</span>
@@ -1771,7 +1822,16 @@
     $('#jarPig').style.setProperty('--lv', lv + '%');
     const justWithdrew = Date.now() < pigSadUntil;
     const mood = total <= 0 || justWithdrew ? 'sad' : 'happy';
-    $('#jarBase').setAttribute('src', mood === 'sad' ? PIG.sad : 'pig-empty.webp');
+    const fillImg = $('#jarPig .fillimg');
+    if (isPx()) {
+      // ドット：中身の量ではなく表情とポーズで（寝る＝2日以上記録なし）
+      fillImg.hidden = true;
+      const pose = pxPose || (pxAsleep() ? 'sleep' : mood === 'sad' ? 'line' : p >= .75 ? 'smile' : 'normal');
+      $('#jarBase').setAttribute('src', `px/pig-${pose}.webp`);
+    } else {
+      fillImg.hidden = false;
+      $('#jarBase').setAttribute('src', mood === 'sad' ? pigSrc('sad') : 'pig-empty.webp');
+    }
     $('#jarPig').dataset.mood = mood;
     $('#jarDeposit').textContent = hasPlace ? '＋ 貯金する' : '＋ 追加';
     $('#jarWithdraw').hidden = total <= 0;
@@ -1781,16 +1841,32 @@
     $('#streak').hidden = sk < 1;
     $('#streakN').textContent = sk;
   }
+  // ドットのポーズ（一時的）
+  let pxPose = null, pxPoseT = 0, pxWoke = false;
+  function setPose(name, ms) {
+    if (!isPx()) return;
+    pxPose = name; clearTimeout(pxPoseT); renderPiggy();
+    pxPoseT = setTimeout(() => { pxPose = null; renderPiggy(); }, ms);
+  }
+  function pxAsleep() {
+    if (pxWoke) return false;
+    const days = state.activeDays || [];
+    if (!days.length) return false;
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    const yk = `${y.getFullYear()}-${pad(y.getMonth() + 1)}-${pad(y.getDate())}`;
+    return days[days.length - 1] < yk;
+  }
+  $('#jarPig').addEventListener('click', () => { if (isPx() && pxAsleep()) { pxWoke = true; setPose('wink', 1500); } });
   function squish() {
     const el = $('#jarPig');
     el.classList.remove('squish'); void el.offsetWidth; el.classList.add('squish');
   }
-  function sparkleBurst(n = 10, kinds = [...FX.sparkles, ...FX.stars]) {
+  function sparkleBurst(n = 10, kinds = [...fxList('sparkles'), ...fxList('stars')]) {
     const stage = $('#jarStage');
     for (let i = 0; i < n; i++) {
       const el = document.createElement('img');
       el.className = 'burst'; el.alt = '';
-      el.src = fxSrc(kinds[i % kinds.length]);
+      el.src = kinds[i % kinds.length];
       el.style.width = (24 + Math.random() * 20) + 'px';
       stage.appendChild(el);
       const ang = Math.random() * Math.PI * 2, dist = 90 + Math.random() * 80;
@@ -1805,7 +1881,7 @@
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reduce) return res();
       const c = document.createElement('img');
-      c.className = 'coin'; c.alt = ''; c.src = fxSrc(pick(FX.coins));
+      c.className = 'coin'; c.alt = ''; c.src = pick(fxList('coins'));
       $('#jarStage').appendChild(c);
       c.animate([
         { transform: 'translateY(-40px) rotateY(0) scale(1)', opacity: 0 },
@@ -1843,11 +1919,11 @@
     }
     state.lastPlace = pl.key; markActive();
     save();
-    if (currentTab === 'jar') { await dropCoin(); squish(); sparkleBurst(); }
+    if (currentTab === 'jar') { setPose('coin', 900); await dropCoin(); squish(); sparkleBurst(); setPose('jump', 1500); }
     render();
     if (pl.kind === 'goal' && before < pl.obj.target && pl.obj.saved >= pl.obj.target) {
-      toast(`${pl.obj.name} 達成！`);
-      if (currentTab === 'jar') setTimeout(() => sparkleBurst(30, [...FX.stars, ...FX.hearts, ...FX.coins, 'sp-rainbow']), 500);
+      toast(`${pl.obj.name} 達成！`); setPose('cheer', 2600);
+      if (currentTab === 'jar') setTimeout(() => sparkleBurst(30, [...fxList('stars'), ...fxList('hearts'), ...fxList('coins'), ...fxList('sparkles')]), 500);
     } else if (currentTab !== 'jar') toast(`+${yen(amt)}`);
   }
   $('#jarDeposit').addEventListener('click', async () => {
@@ -1893,7 +1969,7 @@
     $('#freeMoney').hidden = !state.goals.length && !state.assets.length;
     $('#freeMoney').classList.toggle('over', free < 0);
     $('#freeMoney').innerHTML = free < 0 ? `振り分けすぎ <b>${yen(-free)}</b>` : `振り分けできる <b>${yen(free)}</b>`;
-    if (!state.goals.length) { box.innerHTML = '<div class="empty"><img src="pig-sad.webp" alt="">目標なし</div>'; return; }
+    if (!state.goals.length) { box.innerHTML = `<div class="empty"><img src="${pigSrc('sad')}" alt="">目標なし</div>`; return; }
     box.innerHTML = state.goals.map(g => {
       const pct = Math.min(100, g.saved / g.target * 100);
       const remain = Math.max(0, g.target - g.saved);
