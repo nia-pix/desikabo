@@ -344,10 +344,10 @@
   .rainbow .fill.zero::after { display: none; }
   .rainbow .pct { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 14px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
   .jar-sub { margin-top: 8px; }
-  .jar-stage { position: relative; width: clamp(130px, min(84vw, 340px, calc(100vh - 400px)), 340px); aspect-ratio: 1; margin: 4px 0 12px; }
-  @supports (height: 100dvh) { .jar-stage { width: clamp(130px, min(84vw, 340px, calc(100dvh - 400px)), 340px); } }
-  #tab-jar.no-goal .jar-stage { width: clamp(130px, min(84vw, 340px, calc(100vh - 360px)), 340px); }
-  @supports (height: 100dvh) { #tab-jar.no-goal .jar-stage { width: clamp(130px, min(84vw, 340px, calc(100dvh - 360px)), 340px); } }
+  .jar-stage { position: relative; width: clamp(130px, min(92vw, 420px, calc(100vh - 260px)), 420px); aspect-ratio: 1; margin: 4px 0 12px; }
+  @supports (height: 100dvh) { .jar-stage { width: clamp(130px, min(92vw, 420px, calc(100dvh - 260px)), 420px); } }
+  #tab-jar.no-goal .jar-stage { width: clamp(130px, min(92vw, 420px, calc(100vh - 260px)), 420px); }
+  @supports (height: 100dvh) { #tab-jar.no-goal .jar-stage { width: clamp(130px, min(92vw, 420px, calc(100dvh - 260px)), 420px); } }
   .jar-pig { position: absolute; inset: 0; cursor: pointer; --lv: 110%; transition: --lv 1.4s cubic-bezier(.3, 1.15, .5, 1); animation: float 4s ease-in-out infinite; z-index: 2; }
   .jar-pig img { position: absolute; inset: 0; width: 100%; height: 100%; filter: var(--pigf) drop-shadow(0 18px 22px rgba(150, 90, 210, .28)); user-select: none; -webkit-user-drag: none; }
   .jar-pig .fillimg {
@@ -503,6 +503,12 @@
   body[data-skin="pixel"] .coins, body[data-skin="pixel"] .streak { border: 2.5px solid rgba(200, 170, 240, .9); }
   .pxcat { width: 100%; height: 100%; object-fit: contain; display: block; }
   .bubble:has(.pxcat), .catpick button .e:has(.pxcat) { background: none !important; box-shadow: none; }
+  /* ホーム：ぶたさんを画面の空いたところの真ん中に */
+  #tab-jar .jar-screen { min-height: calc(100vh - 110px - env(safe-area-inset-bottom)); }
+  @supports (height: 100dvh) { #tab-jar .jar-screen { min-height: calc(100dvh - 110px - env(safe-area-inset-bottom)); } }
+  #tab-jar .jar-stage { margin-top: auto; margin-bottom: auto; }
+  .money-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 14px; }
+  .money-actions button { padding: 14px; font-size: 16px; }
   .install { display: none; }
   .install.show { display: flex; }
   @media (max-width: 400px) {
@@ -588,11 +594,6 @@
           <img class="fillimg" src="pig.webp" alt="" draggable="false">
           <img class="acc" id="jarAcc" alt="" draggable="false" hidden>
         </div>
-      </div>
-      <button class="big-btn" id="jarDeposit">＋ 貯金する</button>
-      <div class="jar-links">
-        <button class="ghost" id="jarWithdraw">− 引き出す</button>
-        <button class="ghost" id="jarNew">＋ 追加</button>
       </div>
     </div>
   </section>
@@ -705,6 +706,10 @@
 
   <!-- お金（貯金・資産） -->
   <section id="tab-savings" hidden>
+    <div class="money-actions">
+      <button class="primary" id="jarDeposit">＋ 貯金する</button>
+      <button id="jarWithdraw">− 引き出す</button>
+    </div>
     <div class="card">
       <div class="row" style="margin-bottom:12px">
         <h2 style="margin:0">口座・財布</h2>
@@ -866,7 +871,7 @@
 <script>
 (() => {
   const KEY = 'kakeibo-v1';
-  const APP_VERSION = '30';
+  const APP_VERSION = '31';
   const PALETTE = ['#ff8fab','#7fd1b9','#ffc46b','#b9a3f0','#5aa9e6','#ff9e7a','#9bd770','#f4a6d7','#6cc5d9','#d8b48a','#a3a8f0','#c7c7c7'];
   const CAT_ICONS = {
     '食費':'utensils','日用品':'bag','住居':'home','水道光熱':'bolt','通信':'phone','交通':'train','医療':'cross','趣味・娯楽':'music',
@@ -1847,7 +1852,6 @@
     $('#jarPig').dataset.mood = mood;
     $('#jarDeposit').textContent = hasPlace ? '＋ 貯金する' : '＋ 追加';
     $('#jarWithdraw').hidden = total <= 0;
-    $('#jarNew').hidden = !hasPlace;
     $('#tab-jar').classList.toggle('no-goal', !hasPlace);
     const sk = streak();
     $('#streak').hidden = sk < 1;
@@ -1964,7 +1968,6 @@
     pigSadUntil = Date.now() + 4000; setTimeout(renderPiggy, 4100);
     save(); render(); squish();
   });
-  $('#jarNew').addEventListener('click', addPlace);
   $('#jarProgress').addEventListener('click', async () => {
     const r = await ask('全財産の目標', [
       { name: 'v', label: '金額（空欄で自動）', type: 'number', value: state.wealthTarget || '', big: true }
