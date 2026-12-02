@@ -859,6 +859,8 @@
     <div class="card">
       <h2>データ</h2>
       <p class="small" style="margin-top:-6px">この端末だけに保存されます</p>
+      <button class="primary" id="shareBackup" style="width:100%;margin-bottom:6px">バックアップを保存する</button>
+      <div class="small" id="lastBackup" style="text-align:center;margin-bottom:12px"></div>
       <div class="chips">
         <button id="exportCsv">CSV</button>
         <button id="exportJson">バックアップ</button>
@@ -899,7 +901,7 @@
 <script>
 (() => {
   const KEY = 'kakeibo-v1';
-  const APP_VERSION = '35';
+  const APP_VERSION = '36';
   const PALETTE = ['#ff8fab','#7fd1b9','#ffc46b','#b9a3f0','#5aa9e6','#ff9e7a','#9bd770','#f4a6d7','#6cc5d9','#d8b48a','#a3a8f0','#c7c7c7'];
   const CAT_ICONS = {
     '食費':'utensils','日用品':'bag','住居':'home','水道光熱':'bolt','通信':'phone','交通':'train','医療':'cross','趣味・娯楽':'music',
@@ -2252,12 +2254,43 @@
       if (value) { ta.focus(); ta.select(); } else ta.focus();
     });
   }
+  // ---------- バックアップ ----------
+  const backupText = () => 'KAKEIBO1:' + JSON.stringify(state);
+  function markBackup() { state.lastBackup = todayStr(); save(); renderBackupInfo(); }
+  function renderBackupInfo() {
+    const lb = state.lastBackup;
+    $('#lastBackup').textContent = lb ? `前回のバックアップ：${lb.replace(/-/g, '/')}` : 'まだバックアップしていません';
+  }
+  async function shareBackup() {
+    const text = backupText(), name = `kakeibo-backup-${todayStr()}.txt`;
+    try {
+      const file = new File([text], name, { type: 'text/plain' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: '家計簿のバックアップ' }); markBackup(); toast('保存しました'); return;
+      }
+      if (navigator.share) { await navigator.share({ title: '家計簿のバックアップ', text }); markBackup(); toast('保存しました'); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text); markBackup(); toast('コピーしました。メモに貼って保存してね'); }
+    catch (e) { await textDialog('バックアップ', text, '閉じる', '下の文字を長押し →「すべてを選択」→「コピー」して、メモに貼って保存'); markBackup(); }
+  }
+  $('#shareBackup').addEventListener('click', shareBackup);
+  // 1週間バックアップしていなければ、開いたときに1日1回お知らせ
+  setTimeout(async () => {
+    const has = state.tx.length || state.accounts.length || state.assets.length || state.goals.length;
+    if (!has) return;
+    const last = state.lastBackup ? new Date(state.lastBackup + 'T00:00:00') : null;
+    if (last && Date.now() - last.getTime() < 7 * 864e5) return;
+    if (state.backupAsked === todayStr()) return;
+    state.backupAsked = todayStr(); save();
+    if (await confirmAsk('ぶたさんより：そろそろバックアップしよう！メモやファイルに保存しておくと、消えても戻せるよ', '保存する')) shareBackup();
+  }, 1500);
+
   $('#copyData').addEventListener('click', async () => {
     const text = 'KAKEIBO1:' + JSON.stringify(state);
     let copied = false;
     try { await navigator.clipboard.writeText(text); copied = true; } catch (e) {}
     if (!copied) { try { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); copied = document.execCommand('copy'); t.remove(); } catch (e) {} }
-    if (copied) { toast('コピーしました'); return; }
+    if (copied) { markBackup(); toast('コピーしました'); return; }
     // コピーできない環境：表示して長押しでコピーしてもらう
     await textDialog('データをコピー', text, '閉じる', '下の文字を長押し →「すべてを選択」→「コピー」');
   });
@@ -2291,16 +2324,17 @@
     document.querySelector('link[rel=manifest]').href = jelly ? 'manifest-jelly.webmanifest' : 'manifest.webmanifest';
     renderAppIcon();
     const url = `${APP_URL}?icon=${v}`;
-    let copied = false; try { await navigator.clipboard.writeText(url); copied = true; } catch (e) {}
     const how = $('#appIconHow'); how.hidden = false;
     how.innerHTML = `ホーム画面のアイコンを変えるには、追加し直します。<br>
-      1. 下の「データをコピー」でデータを控える<br>
+      <b style="color:var(--expense)">アプリを削除するとデータも消えます。必ず先に1をしてください。</b><br>
+      1. 下の「バックアップを保存する」でメモかファイルに保存<br>
       2. ホーム画面の今のアイコンを削除<br>
-      3. Safariで <b style="word-break:break-all">${esc(url)}</b> を開く${copied ? '（コピー済み）' : ''}<br>
+      3. Safariで <b style="word-break:break-all">${esc(url)}</b> を開く<br>
       4. 共有 →「ホーム画面に追加」<br>
-      5. 新しいアプリで「貼り付けて復元」`;
+      5. 新しいアプリで、保存した文字をコピー →「貼り付けて復元」`;
   });
   renderAppIcon();
+  renderBackupInfo();
 
   $('#resetAll').addEventListener('click', async () => {
     if (!(await confirmAsk('すべて削除しますか？元に戻せません'))) return;
