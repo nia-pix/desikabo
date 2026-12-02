@@ -865,7 +865,7 @@
 <script>
 (() => {
   const KEY = 'kakeibo-v1';
-  const APP_VERSION = '27';
+  const APP_VERSION = '28';
   const PALETTE = ['#ff8fab','#7fd1b9','#ffc46b','#b9a3f0','#5aa9e6','#ff9e7a','#9bd770','#f4a6d7','#6cc5d9','#d8b48a','#a3a8f0','#c7c7c7'];
   const CAT_ICONS = {
     '食費':'utensils','日用品':'bag','住居':'home','水道光熱':'bolt','通信':'phone','交通':'train','医療':'cross','趣味・娯楽':'music',
@@ -950,7 +950,13 @@
   let txType = 'expense', txCat = null;
   let editingId = null;
 
-  const PX_CAT = { '食費': 'cat-food', '住居': 'cat-home', '交際費': 'cat-cafe' };
+  const PX_CAT = {
+    '食費': 'cat-food', '日用品': 'cat-bag', '住居': 'cat-home', '水道光熱': 'cat-bolt', '通信': 'cat-phone', '交通': 'cat-train',
+    '医療': 'cat-hospital', '趣味・娯楽': 'cat-game', '交際費': 'cat-cafe', '衣服': 'cat-shirt', '美容': 'cat-cosme', 'サブスク': 'cat-subsc',
+    'その他': 'cat-pig', '副業': 'cat-gears', '賞与': 'cat-gift', '臨時収入': 'cat-gift2',
+    // 自分で追加しそうなカテゴリ
+    'ペット': 'cat-paw', '教育': 'cat-grad', '勉強': 'cat-grad', '薬': 'cat-pill', '水道': 'cat-water', '電気': 'cat-bolt', 'ゲーム': 'cat-game', '移動': 'move'
+  };
   const icon = c => isPx() && PX_CAT[c] ? `<img class="pxcat" src="px/${PX_CAT[c]}.webp" alt="">` : CAT_ICONS[c] ? svgIc(CAT_ICONS[c]) : `<span class="initial">${esc([...c][0] || '?')}</span>`;
   const cardIc = () => isPx() ? '<img class="pxcat" src="px/cat-card.webp" alt="">' : svgIc('card');
   const catColor = name => {
@@ -1592,7 +1598,7 @@
     if (!shown.length) { ul.innerHTML = '<li class="empty" style="display:block">記録なし</li>'; return; }
     ul.innerHTML = shown.map(t => `
       <li>
-        <span class="bubble" style="background:${t.type === 'income' ? 'var(--income-soft)' : t.type === 'transfer' ? 'var(--accent-soft)' : soft(catColor(t.category))};color:${t.type === 'income' ? 'var(--income)' : t.type === 'transfer' ? '#8f7be0' : catColor(t.category)}">${t.type === 'transfer' ? svgIc('repeat') : icon(t.category)}</span>
+        <span class="bubble" style="background:${t.type === 'income' ? 'var(--income-soft)' : t.type === 'transfer' ? 'var(--accent-soft)' : soft(catColor(t.category))};color:${t.type === 'income' ? 'var(--income)' : t.type === 'transfer' ? '#8f7be0' : catColor(t.category)}">${t.type === 'transfer' ? (isPx() ? icon('移動') : svgIc('repeat')) : icon(t.category)}</span>
         <div class="grow">
           <div class="ellipsis">${t.type === 'transfer' ? `${esc(payName(t.pay) || '?')} → ${esc(payName(t.to) || '?')}` : esc(t.category)}${t.recurringId ? ' <span class="tag">固定</span>' : ''}</div>
           <div class="small ellipsis">${t.date.slice(5).replace('-', '/')}${t.type !== 'transfer' && payName(t.pay) ? '・' + esc(payName(t.pay)) : ''}${t.memo ? '・' + esc(t.memo) : ''}</div>
