@@ -939,7 +939,7 @@
 <script>
 (() => {
   const KEY = 'kakeibo-v1';
-  const APP_VERSION = '38';
+  const APP_VERSION = '40';
   const PALETTE = ['#ff8fab','#7fd1b9','#ffc46b','#b9a3f0','#5aa9e6','#ff9e7a','#9bd770','#f4a6d7','#6cc5d9','#d8b48a','#a3a8f0','#c7c7c7'];
   const CAT_ICONS = {
     '食費':'utensils','日用品':'bag','住居':'home','水道光熱':'bolt','通信':'phone','交通':'train','医療':'cross','趣味・娯楽':'music',
@@ -1396,18 +1396,58 @@
   function renderAdvice() {
     $('#adviceList').innerHTML = adviceTips().map(x => `<li class="${x.kind}"><span class="mk"></span><span>${x.text}</span></li>`).join('');
   }
-  // 「3000円」「1.5万」「2千円」などを数字に
+  const zen2han = q => q.replace(/[０-９．，]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[,，]/g, '');
+  // 「3000円」「1.5万」「2千円」などを数字に（「25日」「2か月」「3回」は金額にしない）
   function parseYen(q) {
-    const z = q.replace(/[０-９．，]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[,，]/g, '');
-    const m = z.match(/(\d+(?:\.\d+)?)\s*(万|千)?/);
-    if (!m) return null;
-    let v = parseFloat(m[1]);
-    if (m[2] === '万') v *= 10000; else if (m[2] === '千') v *= 1000;
-    return Math.round(v);
+    const z = zen2han(q), re = /(\d+(?:\.\d+)?)\s*(万|千)?\s*(円)?/g; let m, best = null;
+    while ((m = re.exec(z))) {
+      const after = z.slice(m.index + m[0].length, m.index + m[0].length + 3);
+      if (!m[2] && !m[3] && /^(日|月|か月|ヶ月|ケ月|時|分|%|％|回|人|歳|年|週|個|件|コ)/.test(after)) continue;
+      let v = parseFloat(m[1]);
+      if (m[2] === '万') v *= 10000; else if (m[2] === '千') v *= 1000;
+      const sure = !!(m[2] || m[3]);
+      if (!best || (sure && !best.sure)) best = { v: Math.round(v), sure };
+      if (sure) break;
+    }
+    return best ? best.v : null;
   }
+  const parseDay = q => { const m = zen2han(q).match(/(\d{1,2})\s*日/); return m ? Number(m[1]) : null; };
   function pigAnswer(q) {
     const d = adviceData(), v = d.sp.value, amt = parseYen(q);
     const noData = '口座の残高か予算を入れてくれたら計算できるよ。お金タブか設定からどうぞ！';
+    const incoming = /入って|入る|入金|給料|給与|振り込|振込|もらえ|もらう|ボーナス/.test(q);
+    const capacity = /耐え|たえ|何円まで|いくらまで|大丈夫|足りる|たりる/.test(q) && /カード|クレカ|引き落|払え|払う/.test(q);
+    if (capacity || (incoming && amt)) {
+      if (!d.sp.hasAcc) return { text: '口座の残高を入れてくれたら計算できるよ。お金タブの「口座・財布」からどうぞ！' };
+      const inc = incoming ? (amt || 0) : 0, day = parseDay(q);
+      const base = d.sp.acc - d.sp.kept - d.sp.fixedLeft;  // 今の口座 − 取り置き − これからの固定費
+      const lines = [];
+      if (capacity) {
+        lines.push(`今の口座は ${yen(d.sp.acc)}。取り置き${d.sp.kept ? ` ${yen(d.sp.kept)}` : ''}とこれからの固定費${d.sp.fixedLeft ? ` ${yen(d.sp.fixedLeft)}` : ''}を引くと ${yen(base)} だよ。`);
+        if (inc) {
+          lines.push(`${day ? day + '日' : ''}に ${yen(inc)} 入るなら、それより後の引き落としは合計 ${yen(base + inc)} まで大丈夫！`);
+          if (day) lines.push(`${day}日より前の引き落としは ${yen(base)} までにしておこう。`);
+        } else lines.push(`カードの引き落としは合計 ${yen(base)} までなら耐えられるよ。`);
+        const dues = state.cards.filter(c => c.due > 0);
+        if (dues.length) {
+          lines.push('いまの引き落とし予定：' + dues.map(c => { const n = nextDue(c.day); const ok = !inc || !day || n.d >= day ? base + inc : base; return `${c.name} ${n.m + 1}/${n.d} ${yen(c.due)}${c.due > ok ? '（足りないかも！）' : ''}`; }).join('、'));
+        }
+        return { sad: base + inc < 0, text: lines.join('\n') };
+      }
+      // 入る予定だけ：入ったあとに使える額
+      if (v === null) return { text: noData };
+      return { text: `${day ? day + '日に' : ''}${yen(inc)} 入ったら、今月あと ${yen(v + inc)} 使えるよ（今は ${yen(v)}）。でも入る前に使いすぎないように気をつけてね` };
+    }
+    // 「2か月で3万貯めたい」：貯金の計画
+    if (amt && /貯め|貯金|ためたい|ためる/.test(q)) {
+      const mm = zen2han(q).match(/(\d+)\s*(か月|ヶ月|ケ月|カ月)/), wk = zen2han(q).match(/(\d+)\s*週/);
+      const months = mm ? Number(mm[1]) : null;
+      let text = months ? `${months}か月で ${yen(amt)} なら、月 ${yen(Math.ceil(amt / months))} ずつだよ。` : wk ? `${wk[1]}週間で ${yen(amt)} なら、週 ${yen(Math.ceil(amt / Number(wk[1])))} ずつだよ。` : `${yen(amt)} 貯めるなら、目標を作っておくとペースを教えられるよ。`;
+      const per = months ? Math.ceil(amt / months) : null;
+      if (per && v !== null) text += v >= per ? `今月はあと ${yen(v)} 使えるから、その中から ${yen(per)} よけておけば大丈夫！` : `今月はあと ${yen(v)} しかないから、ちょっときびしいかも…`;
+      text += '\n目標にするなら、お金タブの「貯金目標」で作ってね';
+      return { text };
+    }
     if (amt && amt > 0) {
       if (v === null) return { text: noData };
       const after = v - amt, pd = Math.floor(Math.max(0, after) / d.daysLeft);
@@ -1454,9 +1494,9 @@
       return { sad: v < 0, text: `今月あと ${yen(v)} 使えるよ。1日 ${yen(d.perDay)} ずつね\n（${det.join('、')}${d.sp.allLeft !== null ? `、予算のこり ${yen(d.sp.allLeft)}` : ''}）` };
     }
     if (/こんにちは|やあ|はじめ|ぶた/.test(q)) return { text: 'ぶひっ！お金のこと、なんでもきいてね' };
-    return { text: 'ごめんね、うまくわからなかった…\n「今日いくら使える？」「3000円の服買っていい？」「食費どう？」「貯金のペースは？」みたいにきいてみて！' };
+    return { text: 'ごめんね、うまくわからなかった…\n「今日いくら使える？」「3000円の服買っていい？」「食費どう？」「25日に20万入るけどカードいくらまで大丈夫？」みたいにきいてみて！' };
   }
-  const CHAT_CHIPS = ['今月あといくら？', '今日いくら使える？', '3000円の物買っていい？', '貯金のペースは？', '節約のアドバイス', 'カードの引き落とし'];
+  const CHAT_CHIPS = ['今月あといくら？', '今日いくら使える？', '3000円の物買っていい？', 'カードいくらまで耐えられる？', '貯金のペースは？', '節約のアドバイス'];
   function chatPush(who, text, sad) {
     const log = $('#chatLog'), el = document.createElement('div');
     el.className = 'msg ' + who;
