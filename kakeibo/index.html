@@ -413,7 +413,7 @@
   .jar-links { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
   .jar-links button { font-size: 13px; color: var(--muted); }
   body.on-jar header { display: none; }
-  body.on-jar #tab-shop { padding-top: max(12px, env(safe-area-inset-top)); }
+  body.on-jar #tab-shop, body.on-jar #tab-advice { padding-top: max(12px, env(safe-area-inset-top)); }
   body.on-jar #tab-jar { padding-top: max(12px, env(safe-area-inset-top)); }
   .jar-links button[hidden], .rainbow[hidden] { display: none; }
   .rainbow { cursor: pointer; }
@@ -525,9 +525,25 @@
   #tab-jar .jar-screen { min-height: calc(100vh - 110px - env(safe-area-inset-bottom)); }
   @supports (height: 100dvh) { #tab-jar .jar-screen { min-height: calc(100dvh - 110px - env(safe-area-inset-bottom)); } }
   #tab-jar .jar-stage { margin-top: auto; margin-bottom: auto; }
-  #tab-jar .jar-screen::after { content: ""; display: block; height: clamp(0px, calc(100dvh - 640px), 90px); flex: none; }
+  #tab-jar .jar-screen::after { content: ""; display: block; height: clamp(0px, calc(100dvh - 700px), 40px); flex: none; }
   .money-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 14px; }
   .money-actions button { padding: 14px; font-size: 16px; }
+  /* ===== ぶたさんに相談 ===== */
+  .ask-pig { margin: -4px auto 0; padding: 8px 18px; font-size: 14px; border-radius: 99px; }
+  ul.advice { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  ul.advice li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 16px; background: var(--field); border: 1.5px solid var(--glass-edge); font-size: 14px; line-height: 1.6; }
+  ul.advice li .mk { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 7px; }
+  ul.advice li.good .mk { background: var(--mint); } ul.advice li.warn .mk { background: var(--expense); } ul.advice li.info .mk { background: var(--g2); }
+  ul.advice li b { font-variant-numeric: tabular-nums; }
+  .chat { display: flex; flex-direction: column; gap: 10px; max-height: 46vh; overflow-y: auto; padding: 2px; }
+  .msg { display: flex; gap: 8px; align-items: flex-end; max-width: 92%; }
+  .msg .tx { padding: 9px 13px; border-radius: 18px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+  .msg.pig .tx { background: var(--field); border: 1.5px solid var(--glass-edge); border-bottom-left-radius: 6px; }
+  .msg.pig img { width: 38px; height: 38px; flex: none; filter: var(--pigf); }
+  .msg.me { align-self: flex-end; }
+  .msg.me .tx { background: linear-gradient(135deg, var(--g1), var(--g2)); color: #fff; border-bottom-right-radius: 6px; }
+  .chat-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  #chatChips button { font-size: 13px; padding: 6px 12px; }
   .install { display: none; }
   .install.show { display: flex; }
   @media (max-width: 400px) {
@@ -614,6 +630,7 @@
           <img class="acc" id="jarAcc" alt="" draggable="false" hidden>
         </div>
       </div>
+      <button class="ask-pig" id="askPig">ぶたさんに相談</button>
     </div>
   </section>
 
@@ -760,6 +777,27 @@
     </div>
   </section>
 
+  <!-- ぶたさんに相談 -->
+  <section id="tab-advice" hidden>
+    <div class="shop-head">
+      <button class="back" id="adviceBack" aria-label="戻る">‹</button>
+      <h2>ぶたさんに相談</h2>
+    </div>
+    <div class="card">
+      <h2>ぶたさんのアドバイス</h2>
+      <ul class="advice" id="adviceList"></ul>
+    </div>
+    <div class="card">
+      <h2>きいてみる</h2>
+      <div class="chat" id="chatLog"></div>
+      <div class="chips" id="chatChips" style="margin:10px 0"></div>
+      <form class="chat-form" id="chatForm" autocomplete="off">
+        <input type="text" id="chatInput" placeholder="例：3000円の服買っていい？" maxlength="80">
+        <button type="submit" class="primary">送る</button>
+      </form>
+    </div>
+  </section>
+
   <!-- ショップ -->
   <section id="tab-shop" hidden>
     <div class="shop-head">
@@ -901,7 +939,7 @@
 <script>
 (() => {
   const KEY = 'kakeibo-v1';
-  const APP_VERSION = '37';
+  const APP_VERSION = '38';
   const PALETTE = ['#ff8fab','#7fd1b9','#ffc46b','#b9a3f0','#5aa9e6','#ff9e7a','#9bd770','#f4a6d7','#6cc5d9','#d8b48a','#a3a8f0','#c7c7c7'];
   const CAT_ICONS = {
     '食費':'utensils','日用品':'bag','住居':'home','水道光熱':'bolt','通信':'phone','交通':'train','医療':'cross','趣味・娯楽':'music',
@@ -1290,6 +1328,158 @@
     return { budget: state.allBudget, spent, upcoming, left: state.allBudget - spent - upcoming };
   }
 
+  // ---------- ぶたさんに相談（アプリの中だけで計算） ----------
+  function adviceData() {
+    const t = new Date(), y = t.getFullYear(), m = t.getMonth(), dim = daysIn(y, m), day = t.getDate(), daysLeft = dim - day + 1;
+    const sp = spendable();
+    const perDay = sp.value !== null ? Math.floor(Math.max(0, sp.value) / daysLeft) : null;
+    const list = monthTx(y, m);
+    const expAll = list.filter(x => x.type === 'expense').reduce((a, x) => a + x.amount, 0);
+    const varSpent = list.filter(x => x.type === 'expense' && !x.recurringId).reduce((a, x) => a + x.amount, 0);
+    const avgDay = varSpent / day;
+    const curKey = monthKey(y, m);
+    const fixedLeft = state.recurring.filter(r => r.type === 'expense' && (r.last || '') < curKey && r.start <= curKey).reduce((a, r) => a + r.amount, 0);
+    const projected = Math.round((expAll + fixedLeft + avgDay * (daysLeft - 1)) / 1000) * 1000;
+    let py = y, pm = m - 1; if (pm < 0) { pm = 11; py--; }
+    const last = monthTx(py, pm), lastSameDay = last.filter(x => x.type === 'expense' && Number(x.date.slice(8)) <= day).reduce((a, x) => a + x.amount, 0);
+    const lastTotal = last.filter(x => x.type === 'expense').reduce((a, x) => a + x.amount, 0);
+    const byCat = {}, lastByCat = {};
+    list.filter(x => x.type === 'expense').forEach(x => byCat[x.category] = (byCat[x.category] || 0) + x.amount);
+    last.filter(x => x.type === 'expense' && Number(x.date.slice(8)) <= day).forEach(x => lastByCat[x.category] = (lastByCat[x.category] || 0) + x.amount);
+    const toSun = 7 - t.getDay();
+    return { t, y, m, dim, day, daysLeft, sp, perDay, expAll, varSpent, avgDay, fixedLeft, projected, lastSameDay, lastTotal, byCat, lastByCat, weekDays: Math.min(daysLeft, toSun) };
+  }
+  function adviceTips() {
+    const d = adviceData(), tips = [];
+    const add = (kind, text) => tips.push({ kind, text });
+    if (d.sp.value === null) add('info', '口座の残高か予算を入れると、あといくら使えるか計算できるよ');
+    else if (d.sp.value < 0) add('warn', `今月は <b>${yen(-d.sp.value)}</b> 足りないペースだよ。しばらくお財布をしめよう`);
+    else add('good', `今月あと <b>${yen(d.sp.value)}</b> 使えるよ。のこり${d.daysLeft}日だから、<b>1日 ${yen(d.perDay)}</b> までなら大丈夫`);
+    if (d.expAll > 0 && d.day >= 5) {
+      const all = allBudgetInfo(d.y, d.m);
+      if (all && d.projected > all.budget) add('warn', `このペースだと月末には <b>${yen(d.projected)}</b> くらい使いそう。予算より ${yen(d.projected - all.budget)} 多いよ`);
+      else add('info', `このペースだと、今月は全部で <b>${yen(d.projected)}</b> くらいになりそう`);
+    }
+    if (d.lastSameDay > 0 && d.expAll > 0) {
+      const diff = d.expAll - d.lastSameDay;
+      if (diff > 0) add('warn', `先月の同じ日より <b>${yen(diff)}</b> 多く使ってるよ`);
+      else if (diff < 0) add('good', `先月の同じ日より <b>${yen(-diff)}</b> 少ないよ。えらい！`);
+    }
+    // カテゴリ：予算オーバー・先月より大きく増えたもの
+    Object.entries(state.catBudgets || {}).forEach(([c, b]) => {
+      const u = d.byCat[c] || 0;
+      if (b > 0 && u > b) add('warn', `${esc(c)}が予算を <b>${yen(u - b)}</b> オーバーしてるよ`);
+      else if (b > 0 && u > b * .8) add('info', `${esc(c)}は予算の ${Math.round(u / b * 100)}%。あと ${yen(b - u)} だよ`);
+    });
+    const jump = Object.entries(d.byCat).map(([c, v]) => [c, v - (d.lastByCat[c] || 0)]).filter(([c, diff]) => diff >= 3000 && d.lastByCat[c]).sort((a, b) => b[1] - a[1])[0];
+    if (jump) add('warn', `${esc(jump[0])}が先月より <b>${yen(jump[1])}</b> 増えてるよ`);
+    // カードの引き落とし
+    state.cards.forEach(c => {
+      if (!(c.due > 0)) return;
+      const n = nextDue(c.day), dt = new Date(n.y, n.m, n.d), days = Math.ceil((dt - new Date(d.y, d.m, d.day)) / 864e5);
+      const acc = state.accounts.find(a => a.id === c.accountId);
+      if (acc && acc.amount - allocOf('c:' + acc.id) < c.due) add('warn', `${esc(c.name)}の引き落とし ${yen(c.due)} に、${esc(acc.name)}の残高が足りないかも！`);
+      else if (days <= 7) add('info', `${days}日後に${esc(c.name)}の引き落とし <b>${yen(c.due)}</b> があるよ`);
+    });
+    // 貯金目標のペース
+    state.goals.forEach(g => {
+      const rest = g.target - g.saved;
+      if (rest <= 0) { add('good', `${esc(g.name)}は達成してるよ！`); return; }
+      if (!g.deadline) return;
+      const dl = new Date(g.deadline + 'T00:00:00'), ml = (dl.getFullYear() - d.y) * 12 + (dl.getMonth() - d.m);
+      if (ml > 0) add('info', `${esc(g.name)}まであと ${yen(rest)}。${ml}か月で、<b>月 ${yen(Math.ceil(rest / ml))}</b> ずつ振り分ければ間に合うよ`);
+      else add('warn', `${esc(g.name)}の期限が近いよ。あと ${yen(rest)}`);
+    });
+    if (!state.lastBackup) add('info', 'バックアップがまだだよ。設定の「バックアップを保存する」で守っておこう');
+    return tips;
+  }
+  function renderAdvice() {
+    $('#adviceList').innerHTML = adviceTips().map(x => `<li class="${x.kind}"><span class="mk"></span><span>${x.text}</span></li>`).join('');
+  }
+  // 「3000円」「1.5万」「2千円」などを数字に
+  function parseYen(q) {
+    const z = q.replace(/[０-９．，]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[,，]/g, '');
+    const m = z.match(/(\d+(?:\.\d+)?)\s*(万|千)?/);
+    if (!m) return null;
+    let v = parseFloat(m[1]);
+    if (m[2] === '万') v *= 10000; else if (m[2] === '千') v *= 1000;
+    return Math.round(v);
+  }
+  function pigAnswer(q) {
+    const d = adviceData(), v = d.sp.value, amt = parseYen(q);
+    const noData = '口座の残高か予算を入れてくれたら計算できるよ。お金タブか設定からどうぞ！';
+    if (amt && amt > 0) {
+      if (v === null) return { text: noData };
+      const after = v - amt, pd = Math.floor(Math.max(0, after) / d.daysLeft);
+      if (after < 0) return { sad: true, text: `ちょっと待って…それを買うと今月 ${yen(-after)} 足りなくなるよ。来月まで待つか、ほかを減らそう` };
+      if (d.perDay !== null && pd < d.perDay * .6) return { text: `買えるけど、そのあとは1日 ${yen(pd)} でがんばることになるよ（今は1日 ${yen(d.perDay)}）。本当にほしいならOK！` };
+      return { text: `大丈夫！買っても今月あと ${yen(after)}、1日 ${yen(pd)} 使えるよ` };
+    }
+    if (/今日|1日|一日/.test(q)) return v === null ? { text: noData } : { text: `今日は ${yen(d.perDay)} まで使えるよ。のこり${d.daysLeft}日で、今月あと ${yen(v)} だからね` };
+    if (/週/.test(q)) return v === null ? { text: noData } : { text: `今週（日曜まで${d.weekDays}日）は ${yen(d.perDay * d.weekDays)} くらいまでにしよう` };
+    if (/カード|クレカ|引き落/.test(q)) {
+      if (!state.cards.length) return { text: 'カードはまだ登録されてないよ' };
+      return { text: state.cards.map(c => { const n = nextDue(c.day); return `${c.name}：${n.m + 1}/${n.d} に ${yen(Math.max(0, c.due || 0))}`; }).join('\n') };
+    }
+    const goal = state.goals.find(g => q.includes(g.name));
+    if (goal || /貯金|目標|貯め/.test(q)) {
+      if (!state.goals.length) return { text: `全財産は ${yen(wealth())} だよ。目標を作ると、ペースも教えられるよ` };
+      return { text: (goal ? [goal] : state.goals).map(g => {
+        const rest = Math.max(0, g.target - g.saved);
+        if (!rest) return `${g.name}：達成！`;
+        let line = `${g.name}：${yen(g.saved)} / ${yen(g.target)}（あと ${yen(rest)}）`;
+        if (g.deadline) { const dl = new Date(g.deadline + 'T00:00:00'), ml = (dl.getFullYear() - d.y) * 12 + (dl.getMonth() - d.m); if (ml > 0) line += `\n→ 月 ${yen(Math.ceil(rest / ml))} ずつで間に合うよ`; }
+        return line;
+      }).join('\n') };
+    }
+    const cat = [...state.categories.expense].sort((a, b) => b.length - a.length).find(c => q.includes(c) || q.includes(c.split('・')[0]));
+    if (cat) {
+      const u = d.byCat[cat] || 0, lm = d.lastByCat[cat] || 0, b = state.catBudgets?.[cat];
+      let text = `今月の${cat}は ${yen(u)} だよ。`;
+      if (lm) text += u > lm ? `先月の同じ日より ${yen(u - lm)} 多いよ。` : `先月の同じ日より ${yen(lm - u)} 少ないよ！`;
+      if (b) text += u > b ? `予算を ${yen(u - b)} オーバー…` : `予算のこり ${yen(b - u)}。`;
+      return { sad: b && u > b, text };
+    }
+    if (/先月|比べ|くらべ/.test(q)) return { text: `今月はここまで ${yen(d.expAll)}、先月の同じ日は ${yen(d.lastSameDay)} だったよ。先月は全部で ${yen(d.lastTotal)}` };
+    if (/節約|アドバイス|どう|コツ|ヒント/.test(q)) {
+      const tips = adviceTips().filter(x => x.kind !== 'good').slice(0, 3).map(x => '・' + x.text.replace(/<[^>]+>/g, ''));
+      return { text: tips.length ? tips.join('\n') : 'いい感じだよ！このままいこう' };
+    }
+    if (/今月|あと|残り|のこり|いくら|何円|なんえん|使える/.test(q)) {
+      if (v === null) return { text: noData };
+      const det = [`口座 ${yen(d.sp.acc)}`];
+      if (d.sp.kept) det.push(`取り置き -${yen(d.sp.kept)}`);
+      if (d.sp.due) det.push(`カード -${yen(d.sp.due)}`);
+      if (d.sp.fixedLeft) det.push(`これからの固定費 -${yen(d.sp.fixedLeft)}`);
+      return { sad: v < 0, text: `今月あと ${yen(v)} 使えるよ。1日 ${yen(d.perDay)} ずつね\n（${det.join('、')}${d.sp.allLeft !== null ? `、予算のこり ${yen(d.sp.allLeft)}` : ''}）` };
+    }
+    if (/こんにちは|やあ|はじめ|ぶた/.test(q)) return { text: 'ぶひっ！お金のこと、なんでもきいてね' };
+    return { text: 'ごめんね、うまくわからなかった…\n「今日いくら使える？」「3000円の服買っていい？」「食費どう？」「貯金のペースは？」みたいにきいてみて！' };
+  }
+  const CHAT_CHIPS = ['今月あといくら？', '今日いくら使える？', '3000円の物買っていい？', '貯金のペースは？', '節約のアドバイス', 'カードの引き落とし'];
+  function chatPush(who, text, sad) {
+    const log = $('#chatLog'), el = document.createElement('div');
+    el.className = 'msg ' + who;
+    el.innerHTML = who === 'pig' ? `<img src="${pigSrc(sad ? 'sad' : 'happy')}" alt=""><div class="tx"></div>` : '<div class="tx"></div>';
+    el.querySelector('.tx').textContent = text;
+    log.appendChild(el); log.scrollTop = log.scrollHeight;
+  }
+  function askPig(q) {
+    q = q.trim(); if (!q) return;
+    chatPush('me', q);
+    const a = pigAnswer(q);
+    setTimeout(() => chatPush('pig', a.text, a.sad), 350);
+  }
+  function openAdvice() {
+    renderAdvice();
+    $('#chatChips').innerHTML = CHAT_CHIPS.map(c => `<button type="button" data-q="${esc(c)}">${esc(c)}</button>`).join('');
+    if (!$('#chatLog').children.length) chatPush('pig', 'ぶひっ！お金のこと、なんでもきいてね。下のボタンでもいいよ');
+  }
+  $('#askPig').addEventListener('click', () => showTab('advice'));
+  $('#adviceBack').addEventListener('click', () => showTab('jar'));
+  $('#chatChips').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) askPig(b.dataset.q); });
+  $('#chatForm').addEventListener('submit', e => { e.preventDefault(); askPig($('#chatInput').value); $('#chatInput').value = ''; });
+
   // ---------- 固定費の自動記録 ----------
   function applyRecurring() {
     const t = new Date(), curY = t.getFullYear(), curM = t.getMonth(), curKey = monthKey(curY, curM);
@@ -1344,9 +1534,10 @@
   // ---------- タブ ----------
   function showTab(name) {
     currentTab = name;
-    const navName = name === 'year' ? 'home' : name === 'shop' ? 'jar' : name;
-    document.body.classList.toggle('on-jar', name === 'jar' || name === 'shop');
+    const navName = name === 'year' ? 'home' : (name === 'shop' || name === 'advice') ? 'jar' : name;
+    document.body.classList.toggle('on-jar', name === 'jar' || name === 'shop' || name === 'advice');
     if (name === 'shop') renderShop();
+    if (name === 'advice') openAdvice();
     document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === navName));
     document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'tab-' + name);
     updateNavLabel();
