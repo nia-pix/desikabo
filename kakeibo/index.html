@@ -796,6 +796,12 @@
         <button type="submit" class="primary">送る</button>
       </form>
     </div>
+    <div class="card">
+      <h2>Museに相談する</h2>
+      <p class="small" style="margin:-6px 0 10px;line-height:1.7">家計のまとめを文章にして、MuseなどのAIに渡せます。上の入力欄に質問を書いてから押すと、質問も一緒に入ります。</p>
+      <button class="primary" id="aiShare" style="width:100%">まとめを送る</button>
+      <button id="aiPreview" style="width:100%;margin-top:8px">中身を見る</button>
+    </div>
   </section>
 
   <!-- ショップ -->
@@ -939,7 +945,7 @@
 <script>
 (() => {
   const KEY = 'kakeibo-v1';
-  const APP_VERSION = '40';
+  const APP_VERSION = '41';
   const PALETTE = ['#ff8fab','#7fd1b9','#ffc46b','#b9a3f0','#5aa9e6','#ff9e7a','#9bd770','#f4a6d7','#6cc5d9','#d8b48a','#a3a8f0','#c7c7c7'];
   const CAT_ICONS = {
     '食費':'utensils','日用品':'bag','住居':'home','水道光熱':'bolt','通信':'phone','交通':'train','医療':'cross','趣味・娯楽':'music',
@@ -1496,6 +1502,57 @@
     if (/こんにちは|やあ|はじめ|ぶた/.test(q)) return { text: 'ぶひっ！お金のこと、なんでもきいてね' };
     return { text: 'ごめんね、うまくわからなかった…\n「今日いくら使える？」「3000円の服買っていい？」「食費どう？」「25日に20万入るけどカードいくらまで大丈夫？」みたいにきいてみて！' };
   }
+  // ---------- Museなど外のAIに渡す家計のまとめ ----------
+  function aiSummary(question) {
+    const d = adviceData(), L = [], t = d.t;
+    const pay = k => payName(k) || '現金・その他';
+    L.push(`【私の家計のまとめ（${t.getFullYear()}年${t.getMonth() + 1}月${t.getDate()}日時点・金額は円）】`);
+    if (d.sp.value !== null) L.push(`■今月あと使えるお金：${yen(d.sp.value)}（のこり${d.daysLeft}日・1日あたり${yen(d.perDay)}）`);
+    if (state.accounts.length) {
+      L.push('■口座・財布（ふだん使うお金）');
+      state.accounts.forEach(a => { const k = allocOf('c:' + a.id); L.push(`・${a.name}（${a.kind}）：${yen(a.amount)}${k ? `（うち${yen(k)}は貯金目標用に取り置き）` : ''}`); });
+    }
+    if (state.assets.length) {
+      L.push('■動かさないお金');
+      state.assets.forEach(a => { const k = allocOf('a:' + a.id); L.push(`・${a.name}（${a.kind}）：${yen(a.amount)}${k ? `（うち${yen(k)}は貯金目標用）` : ''}`); });
+    }
+    if (state.cards.length) {
+      L.push('■クレジットカード');
+      state.cards.forEach(c => { const n = nextDue(c.day), acc = state.accounts.find(a => a.id === c.accountId); L.push(`・${c.name}：次の引き落とし ${n.m + 1}/${n.d} に${yen(Math.max(0, c.due || 0))}${acc ? `（${acc.name}から）` : ''}${c.budget ? `・月の予算${yen(c.budget)}` : ''}`); });
+    }
+    if (state.recurring.length) {
+      L.push('■毎月の固定費・定期収入');
+      state.recurring.forEach(r => L.push(`・${r.name}（${r.category}）：${r.type === 'income' ? '+' : '-'}${yen(r.amount)} 毎月${r.day}日${r.pay ? `（${pay(r.pay)}）` : ''}`));
+    }
+    const all = allBudgetInfo(d.y, d.m), nc = nonCard(monthTx(d.y, d.m));
+    const bl = [];
+    if (all) bl.push(`ぜんぶ：${yen(all.budget)}（使った${yen(all.spent)}・これからの固定費${yen(all.upcoming)}）`);
+    if (state.budget > 0) bl.push(`カード以外：${yen(state.budget)}（使った${yen(nc)}）`);
+    Object.entries(state.catBudgets || {}).filter(([, v]) => v > 0).forEach(([c, v]) => bl.push(`${c}：${yen(v)}（使った${yen(d.byCat[c] || 0)}）`));
+    if (bl.length) { L.push('■今月の予算'); bl.forEach(x => L.push('・' + x)); }
+    const cur = sums(monthTx(d.y, d.m));
+    L.push(`■今月の収支：収入${yen(cur.income)}・支出${yen(cur.expense)}（先月の同じ日までの支出は${yen(d.lastSameDay)}、先月の支出合計は${yen(d.lastTotal)}）`);
+    const cats = Object.entries(d.byCat).sort((a, b) => b[1] - a[1]);
+    if (cats.length) L.push('・カテゴリ別の支出：' + cats.map(([c, v]) => `${c}${yen(v)}`).join('、'));
+    if (state.goals.length) {
+      L.push('■貯金目標');
+      state.goals.forEach(g => L.push(`・${g.name}：${yen(g.saved)} / 目標${yen(g.target)}${g.deadline ? `（期限 ${g.deadline.replace(/-/g, '/')}）` : ''}`));
+    }
+    L.push(`■全財産（口座＋動かさないお金）：${yen(wealth())}`);
+    L.push('');
+    L.push('この家計について、ていねいに相談にのってください。');
+    L.push(question ? `質問：${question}` : '質問：');
+    return L.join('\n');
+  }
+  async function shareToAI() {
+    const q = $('#chatInput').value.trim(), text = aiSummary(q);
+    try { if (navigator.share) { await navigator.share({ text }); toast('送りました'); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text); toast('コピーしました。Museに貼り付けてね'); return; } catch (e) {}
+    await textDialog('Museに渡すまとめ', text, '閉じる', '下の文字を長押し →「すべてを選択」→「コピー」して、Museに貼り付けてね');
+  }
+  $('#aiShare').addEventListener('click', shareToAI);
+  $('#aiPreview').addEventListener('click', () => textDialog('Museに渡すまとめ', aiSummary($('#chatInput').value.trim()), '閉じる', '長押しでコピーもできます'));
+
   const CHAT_CHIPS = ['今月あといくら？', '今日いくら使える？', '3000円の物買っていい？', 'カードいくらまで耐えられる？', '貯金のペースは？', '節約のアドバイス'];
   function chatPush(who, text, sad) {
     const log = $('#chatLog'), el = document.createElement('div');
